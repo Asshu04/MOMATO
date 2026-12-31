@@ -3,7 +3,7 @@
 import secrets
 
 
-def main():
+def main(*, passwords=None):
     from sqlalchemy import insert, select
 
     from .database import engine
@@ -90,7 +90,7 @@ def main():
                         )
                     )
             for n, role in enumerate(["admin", "restaurant_staff"]):
-                password = secrets.token_urlsafe(14)
+                password = passwords[n] if passwords else secrets.token_urlsafe(14)
                 email = ("staff" if n else "admin") + "@demo.test"
                 c.execute(
                     insert(User).values(
@@ -103,6 +103,8 @@ def main():
                     )
                 )
                 credentials.append((email, password))
+    if passwords:
+        return
     if not credentials:
         print("Data present. Skipped sample accounts and menus.")
     for email, password in credentials:
