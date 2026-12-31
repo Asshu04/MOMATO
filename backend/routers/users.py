@@ -36,7 +36,7 @@ def register_user(user: UserCreate):
             if existing_email:
                 raise HTTPException(
                     status_code=409,
-                    detail="Email already registered",
+                    detail="Email or phone number already exists",
                 )
 
             existing_phone = connection.execute(
@@ -46,7 +46,7 @@ def register_user(user: UserCreate):
             if existing_phone:
                 raise HTTPException(
                     status_code=409,
-                    detail="Phone number already registered",
+                    detail="Email or phone number already exists",
                 )
 
             result = connection.execute(
@@ -105,6 +105,10 @@ def register_user(user: UserCreate):
 # =========================================================
 
 
+# Use the same bcrypt work for unknown accounts and invalid passwords.
+_DUMMY_HASH = hash_password("unused credential placeholder")
+
+
 @app.post("/users/login")
 def login_user(user: UserLogin):
     with engine.connect() as connection:
@@ -113,34 +117,14 @@ def login_user(user: UserLogin):
             user.email,
         )
 
-        if existing_user is None or not existing_user["active"]:
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid email or password",
-            )
-
-        if not verify_password(
-            user.password,
-            existing_user["password"],
-        ):
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid email or password",
-            )
-
-        access_token = create_access_token(
-            data={"version": existing_user["version"], "sub": existing_user["email"]}
-        )
-
-        return {
-            "access_token": access_token,
-            "token_type": "bearer",
-        }
-
-
-# =========================================================
-# CURRENT USER PROFILE
-# =========================================================
+    stored = existing_user["password"] if existing_user else _DUMMY_HASH
+    valid = verify_password(user.password, stored)
+    if not valid or not existing_user or not existing_user["active"]:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    access_token = create_access_token(
+        data={"version": existing_user["version"], "sub": existing_user["email"]}
+    )
+    return {"access_token": access_token, "token_type": "bearer"}
 
 
 @app.get("/users/me")

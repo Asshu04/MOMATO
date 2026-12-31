@@ -406,7 +406,7 @@ export function Auth({ register }) {
         />
         {register && (
           <p className="text-sm">
-            Use at least 8 characters for your password.
+            Use at least 15 characters, up to 72 UTF-8 bytes.
           </p>
         )}
         <Link

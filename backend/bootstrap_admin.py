@@ -30,8 +30,8 @@ def main():
     if password != confirmation:
         raise SystemExit("Passwords do not match.")
 
-    if len(password) < 10:
-        raise SystemExit("Use at least 10 characters.")
+    if len(password) < 15 or not password.strip():
+        raise SystemExit("Use at least 15 characters including a non-space character.")
 
     if len(password.encode("utf-8")) > 72:
         raise SystemExit("Password must not exceed 72 UTF-8 bytes.")

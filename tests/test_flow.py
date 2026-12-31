@@ -9,7 +9,7 @@ from backend.model import User
 from backend.security import hash_password, verify_password
 
 t = TestClient(app)
-password = "test-password"
+password = "test-password-fixture"
 
 
 def call(verb, path, token="", code=200, **body):

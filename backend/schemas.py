@@ -69,7 +69,14 @@ class UserLogin(Input):
 
 class UserCreate(Profile, UserLogin):
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=150)
-    password: str = Field(min_length=8, max_length=72)
+    password: str = Field(min_length=15, max_length=72)
+
+    @field_validator("password")
+    @classmethod
+    def new_password(cls, value):
+        if not value.strip():
+            raise ValueError("Password cannot be blank")
+        return value
 
 
 class Staff(UserCreate):

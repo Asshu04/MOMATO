@@ -12,14 +12,13 @@ from sqlalchemy.exc import IntegrityError
 from .routers import cart, catalog, management, orders, users
 
 app = FastAPI(title="MOMATO API")
+# The browser and API share an origin through Nginx or Vite.
+origins = [x.strip() for x in os.getenv("FRONTEND_ORIGINS", "").split(",") if x.strip()]
+if "*" in origins:
+    raise RuntimeError("Configure explicit frontend origins")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        x.strip()
-        for x in os.getenv(
-            "FRONTEND_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-        ).split(",")
-    ],
+    allow_origins=origins,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "PUT"],
     allow_headers=["Authorization", "Content-Type"],
 )
@@ -29,7 +28,7 @@ lock = Lock()
 
 @app.middleware("http")
 async def limit(request: Request, call_next):
-    if request.method == "POST" and request.url.path.removeprefix(
+    if request.method == "POST" and request.scope["path"].removeprefix(
         request.scope.get("root_path", "")
     ).rstrip("/") in (
         "/users/login",
@@ -45,10 +44,14 @@ async def limit(request: Request, call_next):
                 q.popleft()
             if len(q) >= 20:
                 return JSONResponse(
-                    {"detail": "Too many attempts. Wait one minute."}, 429
+                    {"detail": "Too many attempts. Wait one minute."}, 429,
+                    headers={"Retry-After": "60", "Cache-Control": "no-store"},
                 )
             q.append(now)
-    return await call_next(request)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @app.exception_handler(RequestValidationError)

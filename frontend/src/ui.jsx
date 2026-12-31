@@ -171,12 +171,12 @@ export function Form({
             max={k === "tax_percent" ? 100 : undefined}
             step=".01"
             minLength={
-              k === "address" || (k === "password" && fields.includes("name"))
+              k === "password" && fields.includes("name") ? 15 : k === "address"
                 ? 8
                 : undefined
             }
             placeholder={
-              k === "address" ? "House, street, area and PIN code" : undefined
+              k === "password" && fields.includes("name") ? "At least 15 characters" : k === "address" ? "House, street, area and PIN code" : undefined
             }
           />
         </label>
